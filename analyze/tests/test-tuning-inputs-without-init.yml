@@ -1,4 +1,4 @@
-name: Test analyze without init fails
+name: Test analyze with tuning and deprecated inputs, without init
 on:
   workflow_dispatch:
 jobs:
@@ -13,21 +13,26 @@ jobs:
           upload: never
           upload-database: "false"
           wait-for-processing: "false"
+          check_name: test-check
+          cleanup-level: brutal
+          add-snippets: "true"
+          ram: "2048"
+          threads: "2"
+          post-processed-sarif-path: ${{ runner.temp }}/post-processed
+          output: ${{ runner.temp }}/codeql-results
       - name: Assert action failed because init was not run
         env:
           OUTCOME: ${{ steps.action.outcome }}
           SARIF_ID: ${{ steps.action.outputs.sarif-id }}
-          DB_LOCATIONS: ${{ steps.action.outputs.db-locations }}
         run: |
           echo "outcome: $OUTCOME"
           echo "sarif-id: $SARIF_ID"
-          echo "db-locations: $DB_LOCATIONS"
           if [ "$OUTCOME" != "failure" ]; then
-            echo "FAIL: expected analyze to fail without a prior init step, got '$OUTCOME'"
+            echo "FAIL: expected failure when init action has not been run, got '$OUTCOME'"
             exit 1
           fi
           if [ -n "$SARIF_ID" ]; then
-            echo "FAIL: sarif-id should be empty when analyze fails"
+            echo "FAIL: expected no sarif-id when upload is never"
             exit 1
           fi
           echo "PASS"

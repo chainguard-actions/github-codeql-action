@@ -1,4 +1,4 @@
-name: Test stub action fails with guidance
+name: Test stub always fails
 on:
   workflow_dispatch:
 jobs:
@@ -24,4 +24,4 @@ jobs:
             echo "FAIL: expected conclusion 'success' due to continue-on-error, got '$CONCLUSION'"
             exit 1
           fi
-          echo "PASS"
+          echo "PASS: stub action failed as designed"

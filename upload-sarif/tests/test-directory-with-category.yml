@@ -1,35 +1,51 @@
-name: Test upload with explicit ref and sha
+name: Test SARIF directory upload with category
 on:
   workflow_dispatch:
+permissions:
+  security-events: write
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - name: Get HEAD sha
-        id: head
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Create SARIF directory
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/sarif-dir"
+          for n in a b; do
+            cat > "$GITHUB_WORKSPACE/sarif-dir/$n.sarif" <<EOF
+          {
+            "version": "2.1.0",
+            "runs": [
+              {
+                "tool": { "driver": { "name": "Tool-$n", "version": "1.0.0", "rules": [] } },
+                "results": []
+              }
+            ]
+          }
+          EOF
+          done
+          ls -la "$GITHUB_WORKSPACE/sarif-dir"
       - id: action
         uses: .
         continue-on-error: true
         with:
-          sarif_file: tests/fixtures/sample.sarif
-          ref: refs/heads/act-harness
-          sha: ${{ steps.head.outputs.sha }}
+          sarif_file: sarif-dir
+          category: harness-test
           wait-for-processing: "false"
-      - name: Assert action ran (sarif-id set, or failed gracefully on sentinel repo)
+      - name: Assert action ran (uploaded, or failed gracefully on the sentinel repo)
         env:
           RESULT: ${{ steps.action.outputs.sarif-id }}
           OUTCOME: ${{ steps.action.outcome }}
         run: |
           echo "outcome: $OUTCOME"
-          echo "result: $RESULT"
+          echo "sarif-id: $RESULT"
           if [ "$OUTCOME" = "success" ]; then
             if [ -z "$RESULT" ]; then
               echo "FAIL: action succeeded but sarif-id is empty"
               exit 1
             fi
-            echo "PASS: got '$RESULT'"
+            echo "PASS: got sarif-id '$RESULT'"
           elif [ "$OUTCOME" = "failure" ]; then
             echo "PASS: action failed gracefully (sentinel repo is not resolvable)"
           else

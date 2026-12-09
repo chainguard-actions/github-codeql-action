@@ -1,4 +1,4 @@
-name: Test basic init for javascript
+name: Test basic init (javascript, build-mode none)
 on:
   workflow_dispatch:
 jobs:
@@ -6,14 +6,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      # Init requires repo-scoped API calls (feature flags, status reports) keyed on
+      # GITHUB_REPOSITORY, which is a non-existent sentinel under the harness.
       - id: action
         uses: .
         continue-on-error: true
         with:
           languages: javascript
           build-mode: none
-          db-location: ${{ runner.temp }}/codeql-db-basic
-      - name: Assert action ran (outputs set, or failed gracefully on the sentinel repo)
+          tools: linked
+      - name: Assert outputs (or graceful failure on sentinel repo)
         env:
           CODEQL_PATH: ${{ steps.action.outputs.codeql-path }}
           CODEQL_VERSION: ${{ steps.action.outputs.codeql-version }}
@@ -23,19 +25,15 @@ jobs:
           echo "codeql-path: $CODEQL_PATH"
           echo "codeql-version: $CODEQL_VERSION"
           if [ "$OUTCOME" = "success" ]; then
-            if [ -z "$CODEQL_PATH" ] || [ ! -e "$CODEQL_PATH" ]; then
-              echo "FAIL: codeql-path is empty or does not exist"
-              exit 1
-            fi
-            if [ -z "$CODEQL_VERSION" ]; then
-              echo "FAIL: codeql-version is empty"
+            if [ -z "$CODEQL_PATH" ] || [ ! -x "$CODEQL_PATH" ]; then
+              echo "FAIL: codeql-path missing or not executable"
               exit 1
             fi
             if ! echo "$CODEQL_VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+'; then
-              echo "FAIL: codeql-version '$CODEQL_VERSION' does not look like a version"
+              echo "FAIL: codeql-version is not a semver: '$CODEQL_VERSION'"
               exit 1
             fi
-            echo "PASS: CodeQL initialised at $CODEQL_PATH ($CODEQL_VERSION)"
+            echo "PASS: CodeQL $CODEQL_VERSION at $CODEQL_PATH"
           elif [ "$OUTCOME" = "failure" ]; then
             echo "PASS: action failed gracefully (sentinel repo is not resolvable)"
           else

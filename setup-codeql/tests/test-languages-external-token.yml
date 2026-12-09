@@ -1,4 +1,4 @@
-name: Test setup with default tools and languages
+name: Test setup-codeql with languages and external-repository-token
 on:
   workflow_dispatch:
 jobs:
@@ -6,38 +6,48 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      # The action queries repo-scoped feature-flag endpoints keyed on
+      # GITHUB_REPOSITORY. Under the harness that is a sentinel repo that 404s,
+      # which the action may treat as fatal. Accept either a validated success
+      # or a graceful failure.
       - id: action
         uses: .
         continue-on-error: true
         with:
-          languages: javascript
-      - name: Assert outputs, or graceful failure on sentinel repo
+          tools: linked
+          languages: javascript,python
+          external-repository-token: ${{ github.token }}
+      - name: Assert action installed CodeQL, or failed gracefully on the sentinel repo
         env:
+          OUTCOME: ${{ steps.action.outcome }}
           CODEQL_PATH: ${{ steps.action.outputs.codeql-path }}
           CODEQL_VERSION: ${{ steps.action.outputs.codeql-version }}
-          OUTCOME: ${{ steps.action.outcome }}
         run: |
           echo "outcome: $OUTCOME"
           echo "codeql-path: $CODEQL_PATH"
           echo "codeql-version: $CODEQL_VERSION"
           if [ "$OUTCOME" = "success" ]; then
             if [ -z "$CODEQL_PATH" ] || [ ! -x "$CODEQL_PATH" ]; then
-              echo "FAIL: codeql-path missing or not executable"
+              echo "FAIL: codeql-path is empty or not executable"
               exit 1
             fi
             if ! echo "$CODEQL_VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+'; then
               echo "FAIL: codeql-version is not a semver-like string"
               exit 1
             fi
-            "$CODEQL_PATH" resolve languages | grep -q javascript || {
-              echo "FAIL: installed CLI does not support javascript"; exit 1; }
-            echo "PASS: CodeQL installed with javascript support"
+            OUT="$("$CODEQL_PATH" version --format=terse)"
+            echo "codeql version --format=terse: $OUT"
+            if ! echo "$OUT" | grep -qF "$CODEQL_VERSION"; then
+              echo "FAIL: binary version '$OUT' does not contain '$CODEQL_VERSION'"
+              exit 1
+            fi
+            echo "PASS: CodeQL $CODEQL_VERSION installed at $CODEQL_PATH"
           elif [ "$OUTCOME" = "failure" ]; then
             if [ -n "$CODEQL_PATH" ]; then
               echo "FAIL: action failed but still set codeql-path"
               exit 1
             fi
-            echo "PASS: action failed gracefully (feature-flag API 404s on sentinel repo)"
+            echo "PASS: action failed gracefully (sentinel repo is not resolvable for feature flags)"
           else
             echo "FAIL: unexpected outcome '$OUTCOME'"
             exit 1
