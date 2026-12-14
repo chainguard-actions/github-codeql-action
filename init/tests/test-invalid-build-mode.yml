@@ -11,15 +11,17 @@ jobs:
         continue-on-error: true
         with:
           languages: javascript
-          build-mode: not-a-build-mode
+          build-mode: not-a-real-build-mode
           tools: linked
       - name: Assert action failed
         env:
           OUTCOME: ${{ steps.action.outcome }}
+          CODEQL_VERSION: ${{ steps.action.outputs.codeql-version }}
         run: |
           echo "outcome: $OUTCOME"
+          echo "codeql-version: $CODEQL_VERSION"
           if [ "$OUTCOME" != "failure" ]; then
-            echo "FAIL: expected failure for invalid build-mode, got '$OUTCOME'"
+            echo "FAIL: expected the action to fail for an invalid build-mode"
             exit 1
           fi
-          echo "PASS"
+          echo "PASS: invalid build-mode rejected"

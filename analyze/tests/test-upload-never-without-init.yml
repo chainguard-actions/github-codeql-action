@@ -1,4 +1,4 @@
-name: Test analyze with upload never and skip-queries, without init
+name: Test analyze with upload never and no init
 on:
   workflow_dispatch:
 jobs:
@@ -11,12 +11,11 @@ jobs:
         continue-on-error: true
         with:
           upload: never
-          skip-queries: "true"
           upload-database: "false"
           wait-for-processing: "false"
-          category: test-category
           output: ${{ runner.temp }}/codeql-results
-      - name: Assert action failed because init was not run
+          category: act-test
+      - name: Assert action failed without init and uploaded nothing
         env:
           OUTCOME: ${{ steps.action.outcome }}
           SARIF_ID: ${{ steps.action.outputs.sarif-id }}
@@ -24,11 +23,11 @@ jobs:
           echo "outcome: $OUTCOME"
           echo "sarif-id: $SARIF_ID"
           if [ "$OUTCOME" != "failure" ]; then
-            echo "FAIL: expected failure when init action has not been run, got '$OUTCOME'"
+            echo "FAIL: expected failure without a prior init step, got '$OUTCOME'"
             exit 1
           fi
           if [ -n "$SARIF_ID" ]; then
-            echo "FAIL: expected no sarif-id when upload is never"
+            echo "FAIL: no SARIF should be uploaded with upload=never"
             exit 1
           fi
           echo "PASS"

@@ -1,4 +1,4 @@
-name: Test error on invalid registry_secrets JSON
+name: Test start-proxy rejects malformed registry_secrets
 on:
   workflow_dispatch:
 jobs:
@@ -11,16 +11,16 @@ jobs:
         continue-on-error: true
         with:
           language: java
-          registry_secrets: 'this is not json'
+          registry_secrets: '{not valid json'
       - name: Assert action failed
         env:
           OUTCOME: ${{ steps.action.outcome }}
-          PORT: ${{ steps.action.outputs.proxy_port }}
+          HOST: ${{ steps.action.outputs.proxy_host }}
         run: |
           echo "outcome: $OUTCOME"
-          echo "proxy_port: $PORT"
           if [ "$OUTCOME" != "failure" ]; then
-            echo "FAIL: expected failure for invalid JSON credentials"
+            echo "FAIL: expected failure for malformed JSON credentials"
             exit 1
           fi
+          if [ -n "$HOST" ]; then echo "FAIL: proxy_host should not be set"; exit 1; fi
           echo "PASS"

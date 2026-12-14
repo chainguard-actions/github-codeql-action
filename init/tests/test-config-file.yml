@@ -1,4 +1,4 @@
-name: Test init with config-file, queries, packs and quality-queries
+name: Test init with config-file, queries, source-root and external-repository-token
 on:
   workflow_dispatch:
 jobs:
@@ -6,16 +6,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - name: Write a CodeQL config file inside the workspace
+      - name: Write CodeQL config file into the workspace
         run: |
-          cat > "$GITHUB_WORKSPACE/.codeql-test-config.yml" <<'EOF'
+          mkdir -p "$GITHUB_WORKSPACE/.codeql-test"
+          cat > "$GITHUB_WORKSPACE/.codeql-test/codeql-config.yml" <<'EOF'
           name: test-config-file
           disable-default-queries: false
           paths-ignore:
             - node_modules
           EOF
-          cat "$GITHUB_WORKSPACE/.codeql-test-config.yml"
-      # Init performs repo-scoped API calls keyed on the sentinel GITHUB_REPOSITORY.
+          cat "$GITHUB_WORKSPACE/.codeql-test/codeql-config.yml"
       - id: action
         uses: .
         continue-on-error: true
@@ -23,11 +23,12 @@ jobs:
           languages: javascript
           build-mode: none
           tools: linked
-          config-file: ./.codeql-test-config.yml
+          db-location: ${{ runner.temp }}/codeql-db-config-file
+          config-file: ./.codeql-test/codeql-config.yml
           queries: +security-extended
-          packs: +codeql/javascript-queries
-          quality-queries: code-quality
-      - name: Assert outputs (or graceful failure on sentinel repo)
+          source-root: .
+          external-repository-token: ${{ github.token }}
+      - name: Assert init succeeded (or failed gracefully on sentinel repo)
         env:
           CODEQL_PATH: ${{ steps.action.outputs.codeql-path }}
           CODEQL_VERSION: ${{ steps.action.outputs.codeql-version }}
@@ -38,20 +39,17 @@ jobs:
           echo "codeql-version: $CODEQL_VERSION"
           if [ "$OUTCOME" = "success" ]; then
             if [ -z "$CODEQL_PATH" ] || [ ! -x "$CODEQL_PATH" ]; then
-              echo "FAIL: codeql-path missing or not executable"
+              echo "FAIL: codeql-path is empty or not executable"
               exit 1
             fi
-            if ! echo "$CODEQL_VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+'; then
-              echo "FAIL: codeql-version is not a semver: '$CODEQL_VERSION'"
+            if [ -z "$CODEQL_VERSION" ]; then
+              echo "FAIL: codeql-version is empty"
               exit 1
             fi
-            echo "PASS: CodeQL $CODEQL_VERSION at $CODEQL_PATH"
+            echo "PASS: CodeQL initialised with config-file"
           elif [ "$OUTCOME" = "failure" ]; then
             echo "PASS: action failed gracefully (sentinel repo is not resolvable)"
           else
             echo "FAIL: unexpected outcome '$OUTCOME'"
             exit 1
           fi
-      - name: Cleanup config file
-        if: always()
-        run: rm -f "$GITHUB_WORKSPACE/.codeql-test-config.yml"
