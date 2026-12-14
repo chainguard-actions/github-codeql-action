@@ -1,4 +1,4 @@
-name: Test stub action fails as designed
+name: Test stub always fails
 on:
   workflow_dispatch:
 jobs:
@@ -17,11 +17,11 @@ jobs:
           echo "outcome: $OUTCOME"
           echo "conclusion: $CONCLUSION"
           if [ "$OUTCOME" != "failure" ]; then
-            echo "FAIL: expected the stub action to fail (exit 1), got '$OUTCOME'"
+            echo "FAIL: expected stub action to fail (exit 1), got '$OUTCOME'"
             exit 1
           fi
           if [ "$CONCLUSION" != "success" ]; then
             echo "FAIL: expected conclusion 'success' due to continue-on-error, got '$CONCLUSION'"
             exit 1
           fi
-          echo "PASS: stub action exited non-zero as designed"
+          echo "PASS: stub action failed as designed"

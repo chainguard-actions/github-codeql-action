@@ -3,7 +3,7 @@
   "repo": "codeql-action",
   "version": "v4",
   "path": "setup-codeql",
-  "commit_sha": "915412ff23e8b7659517e607487dbeae018f2934",
+  "commit_sha": "536ab0cf61cdc964bbc218ac93b5274e7c297b2c",
   "url": "https://github.com/github/codeql-action",
   "policy_sha": "d636be7e43ef829af6e853da6b3c7566db9f72fe",
   "test_policy_sha": "843adf9e4b8f85d0c08b27b9d0b09dd094b54702",

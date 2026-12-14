@@ -1,4 +1,4 @@
-name: Test setup-codeql with a nonexistent local tools path
+name: Test setup-codeql with nonexistent local tools path
 on:
   workflow_dispatch:
 jobs:
@@ -10,7 +10,7 @@ jobs:
         uses: .
         continue-on-error: true
         with:
-          tools: /nonexistent/codeql-bundle-does-not-exist.tar.gz
+          tools: /tmp/does-not-exist/codeql-bundle-linux64.tar.gz
       - name: Assert action failed
         env:
           OUTCOME: ${{ steps.action.outcome }}

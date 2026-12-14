@@ -1,4 +1,4 @@
-name: Test analyze with skip-queries and no init fails gracefully
+name: Test analyze skip-queries without init fails gracefully
 on:
   workflow_dispatch:
 jobs:
@@ -13,10 +13,10 @@ jobs:
           skip-queries: "true"
           upload: failure-only
           upload-database: "false"
-          category: "/language:test"
-          output: ${{ runner.temp }}/codeql-results
           wait-for-processing: "false"
-      - name: Assert action failed and produced no upload
+          category: act-test
+          output: ${{ runner.temp }}/codeql-results
+      - name: Assert action failed and produced no SARIF upload
         env:
           OUTCOME: ${{ steps.action.outcome }}
           SARIF_ID: ${{ steps.action.outputs.sarif-id }}
@@ -24,11 +24,11 @@ jobs:
           echo "outcome: $OUTCOME"
           echo "sarif-id: $SARIF_ID"
           if [ "$OUTCOME" != "failure" ]; then
-            echo "FAIL: expected failure without init, got '$OUTCOME'"
+            echo "FAIL: expected failure since no CodeQL init config exists"
             exit 1
           fi
           if [ -n "$SARIF_ID" ]; then
-            echo "FAIL: unexpected sarif-id"
+            echo "FAIL: sarif-id should be empty"
             exit 1
           fi
           echo "PASS"

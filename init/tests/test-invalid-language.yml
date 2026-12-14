@@ -1,4 +1,4 @@
-name: Test init fails on an unknown language
+name: Test init rejects an unknown language
 on:
   workflow_dispatch:
 jobs:
@@ -15,10 +15,12 @@ jobs:
       - name: Assert action failed
         env:
           OUTCOME: ${{ steps.action.outcome }}
+          CODEQL_PATH: ${{ steps.action.outputs.codeql-path }}
         run: |
           echo "outcome: $OUTCOME"
+          echo "codeql-path: $CODEQL_PATH"
           if [ "$OUTCOME" != "failure" ]; then
-            echo "FAIL: expected failure for an unknown language"
+            echo "FAIL: expected failure for unknown language"
             exit 1
           fi
           echo "PASS"

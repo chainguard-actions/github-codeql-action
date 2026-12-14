@@ -1,4 +1,4 @@
-name: Test analyze without prior init fails gracefully
+name: Test analyze without init fails gracefully
 on:
   workflow_dispatch:
 jobs:
@@ -16,14 +16,12 @@ jobs:
       - name: Assert action failed because init was not run
         env:
           OUTCOME: ${{ steps.action.outcome }}
-          SARIF: ${{ steps.action.outputs.sarif-output }}
           SARIF_ID: ${{ steps.action.outputs.sarif-id }}
         run: |
           echo "outcome: $OUTCOME"
-          echo "sarif-output: $SARIF"
           echo "sarif-id: $SARIF_ID"
           if [ "$OUTCOME" != "failure" ]; then
-            echo "FAIL: expected analyze to fail without a prior init step, got '$OUTCOME'"
+            echo "FAIL: expected the analyze action to fail without a prior init step"
             exit 1
           fi
           if [ -n "$SARIF_ID" ]; then
